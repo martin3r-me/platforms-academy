@@ -3,7 +3,6 @@
 namespace Platform\Academy;
 
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Platform\Core\PlatformCore;
@@ -23,7 +22,7 @@ class AcademyServiceProvider extends ServiceProvider
         if (
             config()->has('academy.routing') &&
             config()->has('academy.navigation') &&
-            Schema::hasTable('modules')
+            PlatformCore::modulesTableExists()
         ) {
             PlatformCore::registerModule([
                 'key'        => 'academy',
