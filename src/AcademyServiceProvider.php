@@ -27,6 +27,7 @@ class AcademyServiceProvider extends ServiceProvider
             PlatformCore::registerModule([
                 'key'        => 'academy',
                 'title'      => 'Academy',
+                'group'      => 'content',
                 'routing'    => config('academy.routing'),
                 'guard'      => config('academy.guard'),
                 'navigation' => config('academy.navigation'),
