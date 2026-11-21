@@ -14,3 +14,14 @@ use Platform\Academy\Http\Controllers\Api\CourseController;
 Route::get('/courses', [CourseController::class, 'index']);
 Route::get('/courses/health', [CourseController::class, 'health']);
 Route::get('/courses/{uuid}', [CourseController::class, 'show']);
+
+/*
+ * Lernende-Schnittstelle — für jeden Token-User (Mensch wie Agent): Zuweisungen, Kurs lesen,
+ * Lektion abschließen, Quiz abgeben. Abschluss/Zertifikat über dieselben Services wie die Oberfläche.
+ */
+Route::prefix('learner')->group(function () {
+    Route::get('/assignments', [\Platform\Academy\Http\Controllers\Api\LearnerController::class, 'assignments']);
+    Route::get('/courses/{uuid}', [\Platform\Academy\Http\Controllers\Api\LearnerController::class, 'course']);
+    Route::post('/lessons/{uuid}/complete', [\Platform\Academy\Http\Controllers\Api\LearnerController::class, 'complete']);
+    Route::post('/lessons/{uuid}/quiz', [\Platform\Academy\Http\Controllers\Api\LearnerController::class, 'quiz']);
+});
