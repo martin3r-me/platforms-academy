@@ -81,7 +81,7 @@ class LearnerController extends ApiController
             $user->id, $path->publishedLessons()->pluck('academy_lessons.id')->all()
         ));
 
-        $lessons = $path->publishedLessons()->with('quiz.questions.options')->get()
+        $lessons = $path->publishedLessons()->with(['quiz.questions.options', 'takeaways'])->get()
             ->map(fn (AcademyLesson $lesson) => [
                 'uuid' => $lesson->uuid,
                 'title' => $lesson->title,
@@ -91,6 +91,10 @@ class LearnerController extends ApiController
                 'sort_order' => $lesson->pivot->sort_order ?? $lesson->sort_order,
                 'updated_at' => $lesson->updated_at?->toIso8601String(),
                 'completed' => isset($done[$lesson->id]),
+                // Freigegebene Merksätze: was die Lektion fürs Handeln heißt — Lernende übernehmen sie direkt.
+                'takeaways' => $lesson->takeaways->where('status', \Platform\Academy\Models\AcademyLessonTakeaway::STATUS_APPROVED)
+                    ->map(fn ($t) => ['id' => $t->id, 'kind' => $t->kind, 'trigger' => $t->trigger, 'text' => $t->text, 'why' => $t->why,
+                        'updated_at' => $t->updated_at?->toIso8601String()])->values()->all(),
                 'quiz' => $lesson->quiz ? [
                     'pass_pct' => $lesson->quiz->passThreshold(),
                     'questions' => $lesson->quiz->questions->map(fn ($q) => [

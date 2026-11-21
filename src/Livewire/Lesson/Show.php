@@ -38,6 +38,45 @@ class Show extends Component
         app(AcademyProgressService::class)->complete($user->id, $lesson);
     }
 
+    /** Merksatz freigeben — nicht durch den, der ihn entworfen hat (der Lehrer winkt nichts selbst durch). */
+    public function approveTakeaway(int $id): void
+    {
+        $this->reviewTakeaways([$id], \Platform\Academy\Models\AcademyLessonTakeaway::STATUS_APPROVED);
+    }
+
+    public function rejectTakeaway(int $id): void
+    {
+        $this->reviewTakeaways([$id], \Platform\Academy\Models\AcademyLessonTakeaway::STATUS_REJECTED);
+    }
+
+    public function approveAllTakeaways(): void
+    {
+        $lesson = $this->resolveLesson(Auth::user());
+        $ids = $lesson->takeaways()->where('status', \Platform\Academy\Models\AcademyLessonTakeaway::STATUS_DRAFT)->pluck('id')->all();
+        $this->reviewTakeaways($ids, \Platform\Academy\Models\AcademyLessonTakeaway::STATUS_APPROVED);
+    }
+
+    /** @param array<int,int> $ids */
+    protected function reviewTakeaways(array $ids, string $status): void
+    {
+        $user = Auth::user();
+        $lesson = $this->resolveLesson($user);
+        $T = \Platform\Academy\Models\AcademyLessonTakeaway::class;
+        $items = $lesson->takeaways()->whereIn('id', $ids)->where('status', $T::STATUS_DRAFT)->get();
+        foreach ($items as $t) {
+            if ((int) $t->drafted_by_user_id === (int) $user->id) {
+                continue;
+            }
+            $t->update(['status' => $status, 'reviewed_by_user_id' => $user->id, 'reviewed_at' => now()]);
+        }
+        // Eine neue Freigabe löst die Merksätze eines älteren Lektions-Stands ab.
+        $fresh = $items->where('status', $T::STATUS_APPROVED)->pluck('lesson_hash')->filter()->unique();
+        if ($fresh->isNotEmpty()) {
+            $lesson->takeaways()->where('status', $T::STATUS_APPROVED)->whereNotIn('lesson_hash', $fresh->all())
+                ->update(['status' => $T::STATUS_RETIRED]);
+        }
+    }
+
     public function reopen(): void
     {
         $user = Auth::user();
@@ -184,7 +223,13 @@ class Show extends Component
             'meta' => ['view_type' => 'show', 'resource' => 'lesson', 'topic_id' => $lesson->topic->id],
         ]);
 
+        $takeaways = $lesson->takeaways()
+            ->where('status', '!=', \Platform\Academy\Models\AcademyLessonTakeaway::STATUS_RETIRED)
+            ->get();
+
         return view('academy::livewire.lesson.show', [
+            'takeaways' => $takeaways,
+            'takeawayHash' => \Platform\Academy\Models\AcademyLessonTakeaway::hashOf($lesson),
             'lesson' => $lesson,
             'renderedContent' => $renderedContent,
             'isCompleted' => $isCompleted,

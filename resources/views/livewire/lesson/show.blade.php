@@ -582,6 +582,49 @@
                     </div>
                 @endif
 
+                {{-- Merksätze: was die Lektion fürs Handeln heißt — Lernende (auch Engrams) übernehmen die freigegebenen --}}
+                @if($takeaways->isNotEmpty())
+                    @php
+                        $drafts = $takeaways->where('status', 'draft');
+                    @endphp
+                    <div class="rounded-2xl border border-[var(--ui-border)] bg-[var(--ui-surface)] p-5 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="text-[10px] uppercase tracking-wider text-gray-400" style="font-family: var(--ui-font-mono);">Merksätze</div>
+                            @if($drafts->isNotEmpty())
+                                <button wire:click="approveAllTakeaways" class="text-xs font-medium text-[var(--ui-primary)] hover:underline">Alle freigeben</button>
+                            @endif
+                        </div>
+                        <div class="space-y-2.5">
+                            @foreach($takeaways as $t)
+                                <div class="text-[13px] leading-snug {{ $t->status === 'rejected' ? 'opacity-50 line-through' : '' }}">
+                                    <div class="flex items-start gap-2">
+                                        <span class="mt-0.5 flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded border border-[var(--ui-border)] {{ $t->kind === 'avoid' ? 'text-[var(--ui-danger)]' : 'text-gray-500' }}" style="font-family: var(--ui-font-mono);">{{ $t->kind === 'avoid' ? 'Grenze' : 'Vorgehen' }}</span>
+                                        <div class="min-w-0">
+                                            <div class="text-gray-900 dark:text-gray-100">{{ $t->text }}</div>
+                                            @if($t->trigger)
+                                                <div class="text-gray-500 dark:text-gray-400">wenn: {{ $t->trigger }}</div>
+                                            @endif
+                                            <div class="mt-1 flex items-center gap-3 text-xs">
+                                                @if($t->status === 'draft')
+                                                    <span class="text-[var(--ui-warning)]">Entwurf{{ $t->lesson_hash !== $takeawayHash ? ' · Lektion seitdem geändert' : '' }}</span>
+                                                    @if((int) $t->drafted_by_user_id !== (int) auth()->id())
+                                                        <button wire:click="approveTakeaway({{ $t->id }})" class="font-medium text-[var(--ui-success)] hover:underline">Freigeben</button>
+                                                        <button wire:click="rejectTakeaway({{ $t->id }})" class="text-gray-500 hover:underline">Ablehnen</button>
+                                                    @endif
+                                                @elseif($t->status === 'approved')
+                                                    <span class="text-[var(--ui-success)]">freigegeben</span>
+                                                @else
+                                                    <span class="text-gray-400">abgelehnt</span>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
                 {{-- Meta --}}
                 <div class="rounded-2xl border border-[var(--ui-border)] bg-[var(--ui-surface)] p-5 space-y-3">
                     <a wire:navigate href="{{ route('academy.topics.show', ['uuid' => $lesson->topic->uuid]) }}"

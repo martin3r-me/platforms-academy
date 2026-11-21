@@ -25,3 +25,12 @@ Route::prefix('learner')->group(function () {
     Route::post('/lessons/{uuid}/complete', [\Platform\Academy\Http\Controllers\Api\LearnerController::class, 'complete']);
     Route::post('/lessons/{uuid}/quiz', [\Platform\Academy\Http\Controllers\Api\LearnerController::class, 'quiz']);
 });
+
+/*
+ * Lehrer-Schnittstelle — Lektionen in Merksätze übersetzen (nur Entwürfe; freigeben kann nur ein
+ * anderer Mensch in der Oberfläche).
+ */
+Route::prefix('teacher')->group(function () {
+    Route::get('/pending', [\Platform\Academy\Http\Controllers\Api\TeacherController::class, 'pending']);
+    Route::post('/lessons/{uuid}/takeaways', [\Platform\Academy\Http\Controllers\Api\TeacherController::class, 'draft']);
+});

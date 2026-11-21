@@ -79,6 +79,11 @@ class AcademyLesson extends Model
      * Optionaler Concept-Check dieser Lektion. Existiert er, ist er das Tor
      * zum Abschluss der Lektion (ersetzt das manuelle "Als erledigt markieren").
      */
+    public function takeaways(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(AcademyLessonTakeaway::class, 'academy_lesson_id')->orderBy('sort_order')->orderBy('id');
+    }
+
     public function quiz(): HasOne
     {
         return $this->hasOne(AcademyQuiz::class, 'academy_lesson_id');
