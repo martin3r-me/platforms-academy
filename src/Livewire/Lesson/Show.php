@@ -9,9 +9,17 @@ use Platform\Academy\Services\AcademyEnrollmentService;
 use Platform\Academy\Services\AcademyMarkdownService;
 use Platform\Academy\Services\AcademyProgressService;
 use Platform\Academy\Services\AcademyQuizService;
+use Illuminate\Database\Eloquent\Model;
+use Platform\Core\Livewire\Concerns\HasPageContext;
 
 class Show extends Component
 {
+    use HasPageContext;
+
+    /** In render() geladen — Seitenkontext für Kontext-Panel/Terminal (HasPageContext). */
+    protected ?Model $pageModel = null;
+    protected array $pageModelOptions = [];
+
     public string $uuid;
 
     /** @var array<int, mixed> question_id => option_id (single) | [option_id,...] (multiple) */
@@ -23,6 +31,16 @@ class Show extends Component
     public function mount(string $uuid): void
     {
         $this->uuid = $uuid;
+    }
+
+    protected function pageContext(): ?Model
+    {
+        return $this->pageModel;
+    }
+
+    protected function pageContextOptions(): array
+    {
+        return $this->pageModelOptions;
     }
 
     public function markComplete(): void
@@ -212,16 +230,15 @@ class Show extends Component
             ? $pathMemberships->first()->coverColor()
             : (($lesson->topic->color && str_starts_with($lesson->topic->color, '#')) ? $lesson->topic->color : '#4F46E5');
 
-        $this->dispatch('comms', [
-            'model' => AcademyLesson::class,
-            'modelId' => $lesson->id,
+        $this->pageModel = $lesson;
+        $this->pageModelOptions = [
             'subject' => 'Lesson: ' . $lesson->title,
             'description' => $lesson->summary,
             'url' => route('academy.lessons.show', ['uuid' => $lesson->uuid]),
             'source' => 'academy.lessons.show',
             'recipients' => [],
             'meta' => ['view_type' => 'show', 'resource' => 'lesson', 'topic_id' => $lesson->topic->id],
-        ]);
+        ];
 
         $takeaways = $lesson->takeaways()
             ->where('status', '!=', \Platform\Academy\Models\AcademyLessonTakeaway::STATUS_RETIRED)

@@ -7,14 +7,32 @@ use Livewire\Component;
 use Platform\Academy\Models\AcademyLesson;
 use Platform\Academy\Models\AcademyTopic;
 use Platform\Academy\Services\AcademyProgressService;
+use Illuminate\Database\Eloquent\Model;
+use Platform\Core\Livewire\Concerns\HasPageContext;
 
 class Show extends Component
 {
+    use HasPageContext;
+
+    /** In render() geladen — Seitenkontext für Kontext-Panel/Terminal (HasPageContext). */
+    protected ?Model $pageModel = null;
+    protected array $pageModelOptions = [];
+
     public string $uuid;
 
     public function mount(string $uuid): void
     {
         $this->uuid = $uuid;
+    }
+
+    protected function pageContext(): ?Model
+    {
+        return $this->pageModel;
+    }
+
+    protected function pageContextOptions(): array
+    {
+        return $this->pageModelOptions;
     }
 
     public function render()
@@ -37,16 +55,15 @@ class Show extends Component
         $done = count($completedSet);
         $pct = $total > 0 ? (int) round($done / $total * 100) : 0;
 
-        $this->dispatch('comms', [
-            'model' => \Platform\Academy\Models\AcademyTopic::class,
-            'modelId' => $topic->id,
+        $this->pageModel = $topic;
+        $this->pageModelOptions = [
             'subject' => 'Academy: ' . $topic->title,
             'description' => $topic->description,
             'url' => route('academy.topics.show', ['uuid' => $topic->uuid]),
             'source' => 'academy.topics.show',
             'recipients' => [],
             'meta' => ['view_type' => 'show', 'resource' => 'topic'],
-        ]);
+        ];
 
         return view('academy::livewire.topic.show', [
             'topic' => $topic,

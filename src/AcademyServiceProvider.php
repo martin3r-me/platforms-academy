@@ -26,6 +26,7 @@ class AcademyServiceProvider extends ServiceProvider
         ) {
             PlatformCore::registerModule([
                 'key'        => 'academy',
+                'maturity'   => 'beta',
                 'title'      => 'Academy',
                 'group'      => 'content',
                 'routing'    => config('academy.routing'),

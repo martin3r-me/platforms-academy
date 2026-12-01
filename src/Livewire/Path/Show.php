@@ -9,14 +9,32 @@ use Platform\Academy\Models\AcademyUserAssignment;
 use Platform\Academy\Services\AcademyCertificateService;
 use Platform\Academy\Services\AcademyEnrollmentService;
 use Platform\Academy\Services\AcademyProgressService;
+use Illuminate\Database\Eloquent\Model;
+use Platform\Core\Livewire\Concerns\HasPageContext;
 
 class Show extends Component
 {
+    use HasPageContext;
+
+    /** In render() geladen — Seitenkontext für Kontext-Panel/Terminal (HasPageContext). */
+    protected ?Model $pageModel = null;
+    protected array $pageModelOptions = [];
+
     public string $uuid;
 
     public function mount(string $uuid): void
     {
         $this->uuid = $uuid;
+    }
+
+    protected function pageContext(): ?Model
+    {
+        return $this->pageModel;
+    }
+
+    protected function pageContextOptions(): array
+    {
+        return $this->pageModelOptions;
     }
 
     public function enroll(): void
@@ -64,16 +82,15 @@ class Show extends Component
             ->orderByRaw('due_at is null, due_at asc')
             ->first();
 
-        $this->dispatch('comms', [
-            'model' => \Platform\Academy\Models\AcademyPath::class,
-            'modelId' => $path->id,
+        $this->pageModel = $path;
+        $this->pageModelOptions = [
             'subject' => 'Academy: ' . $path->title,
             'description' => $path->description,
             'url' => route('academy.paths.show', ['uuid' => $path->uuid]),
             'source' => 'academy.paths.show',
             'recipients' => [],
             'meta' => ['view_type' => 'show', 'resource' => 'path'],
-        ]);
+        ];
 
         return view('academy::livewire.path.show', [
             'path' => $path,
